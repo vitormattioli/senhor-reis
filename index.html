@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#1a1a2e">
+    <title>NaelVivo — Mantenha o Nael vivo!</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #1a1a2e;
+            --surface: #16213e;
+            --surface2: #0f3460;
+            --accent: #e94560;
+            --green: #4ade80;
+            --yellow: #fbbf24;
+            --red: #ef4444;
+            --text: #f0f0f0;
+            --muted: #94a3b8;
+        }
+
+        html {
+            height: 100%;
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            height: 100%;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: none;
+            transition: filter 0.5s;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        }
+
+        .screen { display: none; flex-direction: column; align-items: center; min-height: 100%; }
+        .screen.active { display: flex; }
+
+        #start-screen {
+            justify-content: center;
+            gap: 24px;
+            padding: 24px;
+            text-align: center;
+        }
+
+        .nael-intro {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid var(--accent);
+            box-shadow: 0 0 40px rgba(233,69,96,0.3);
+        }
+
+        .game-title {
+            font-size: 48px;
+            font-weight: 900;
+            color: var(--accent);
+            text-shadow: 0 0 40px rgba(233,69,96,0.4);
+            letter-spacing: -2px;
+        }
+        .game-subtitle {
+            font-size: 16px;
+            color: var(--muted);
+            margin-top: 8px;
+        }
+
+        .start-input {
+            padding: 16px 24px;
+            border-radius: 12px;
+            border: 2px solid var(--surface2);
+            background: var(--surface);
+            color: var(--text);
+            font-size: 18px;
+            text-align: center;
+            width: 280px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .start-input:focus { border-color: var(--accent); }
+        .start-input::placeholder { color: var(--muted); }
+
+        .start-btn {
+            padding: 16px 48px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .start-btn:hover { transform: scale(1.05); box-shadow: 0 0 30px rgba(233,69,96,0.4); }
+
+        .share-btn {
+            padding: 14px 32px;
+            background: #25d366;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .share-btn:hover { transform: scale(1.05); }
+
+        .leaderboard-preview {
+            margin-top: 16px;
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 20px;
+            width: 320px;
+            max-width: 100%;
+        }
+        .leaderboard-preview h3 {
+            font-size: 14px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+        }
+        .lb-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 14px;
+        }
+        .lb-row:last-child { border: none; }
+        .lb-rank { color: var(--yellow); font-weight: 700; min-width: 24px; }
+        .lb-name { flex: 1; margin-left: 8px; }
+        .lb-time { color: var(--green); font-weight: 600; }
+        .lb-cause { font-size: 10px; color: var(--muted); margin-left: 8px; max-width: 100px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* Game screen */
+        #game-screen { padding: 16px; gap: 12px; }
+
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: 500px;
+        }
+        .timer {
+            font-size: 28px;
+            font-weight: 900;
+            font-variant-numeric: tabular-nums;
+            color: var(--green);
+        }
+        .player-name { font-size: 14px; color: var(--muted); }
+
+        /* Nael character */
+        .nael-container {
+            position: relative;
+            width: 200px;
+            height: 260px;
+            margin: 4px 0;
+        }
+        .nael-puppet {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Head */
+        .nael-head {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 3px solid rgba(255,255,255,0.15);
+            z-index: 2;
+            position: relative;
+            animation: idle-head 2s ease-in-out infinite;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        .nael-head img { width: 100%; height: 100%; object-fit: cover; }
+        .nael-head.danger { border-color: var(--red); box-shadow: 0 0 20px rgba(239,68,68,0.5); }
+        .nael-head.warning { border-color: var(--yellow); box-shadow: 0 0 15px rgba(251,191,36,0.4); }
+        .nael-head.dead { filter: grayscale(1) brightness(0.3); animation: none; }
+
+        /* Body */
+        .nael-body-part {
+            width: 40px;
+            height: 50px;
+            background: var(--surface2);
+            border-radius: 20px 20px 12px 12px;
+            margin-top: -8px;
+            position: relative;
+            z-index: 1;
+            animation: idle-body 2s ease-in-out infinite;
+        }
+
+        /* Arms */
+        .nael-arms {
+            position: absolute;
+            top: 85px;
+            width: 120px;
+            display: flex;
+            justify-content: space-between;
+            z-index: 0;
+        }
+        .nael-arm {
+            width: 14px;
+            height: 45px;
+            background: var(--surface2);
+            border-radius: 7px;
+        }
+        .nael-arm.left { animation: idle-arm-l 2s ease-in-out infinite; transform-origin: top center; }
+        .nael-arm.right { animation: idle-arm-r 2s ease-in-out infinite; transform-origin: top center; }
+
+        /* Legs */
+        .nael-legs {
+            display: flex;
+            gap: 8px;
+            margin-top: -4px;
+            z-index: 1;
+        }
+        .nael-leg {
+            width: 16px;
+            height: 50px;
+            background: #1a2744;
+            border-radius: 8px;
+        }
+        .nael-leg.left { animation: idle-leg-l 2s ease-in-out infinite; transform-origin: top center; }
+        .nael-leg.right { animation: idle-leg-r 2s ease-in-out infinite; transform-origin: top center; }
+
+        /* Idle dance animations */
+        @keyframes idle-head {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            25% { transform: translateY(-3px) rotate(-2deg); }
+            50% { transform: translateY(-5px) rotate(0deg); }
+            75% { transform: translateY(-3px) rotate(2deg); }
+        }
+        @keyframes idle-body {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-4px); }
+        }
+        @keyframes idle-arm-l {
+            0%, 100% { transform: rotate(5deg); }
+            50% { transform: rotate(-15deg); }
+        }
+        @keyframes idle-arm-r {
+            0%, 100% { transform: rotate(-5deg); }
+            50% { transform: rotate(15deg); }
+        }
+        @keyframes idle-leg-l {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(-8deg); }
+        }
+        @keyframes idle-leg-r {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(8deg); }
+        }
+
+        /* Reaction animations */
+        .nael-puppet.react-hit .nael-head { animation: react-hit-head 0.5s ease; }
+        .nael-puppet.react-hit .nael-body-part { animation: react-hit-body 0.5s ease; }
+        @keyframes react-hit-head { 0%,100%{transform:rotate(0)} 30%{transform:rotate(-15deg) translateX(-8px)} 60%{transform:rotate(10deg) translateX(5px)} }
+        @keyframes react-hit-body { 0%,100%{transform:translateX(0)} 30%{transform:translateX(-6px)} 60%{transform:translateX(4px)} }
+
+        .nael-puppet.react-happy .nael-head { animation: react-jump 0.6s ease; }
+        .nael-puppet.react-happy .nael-arm.left { animation: react-wave-l 0.6s ease; }
+        .nael-puppet.react-happy .nael-arm.right { animation: react-wave-r 0.6s ease; }
+        @keyframes react-jump { 0%,100%{transform:translateY(0)} 40%{transform:translateY(-20px)} }
+        @keyframes react-wave-l { 0%,100%{transform:rotate(5deg)} 50%{transform:rotate(-60deg)} }
+        @keyframes react-wave-r { 0%,100%{transform:rotate(-5deg)} 50%{transform:rotate(60deg)} }
+
+        .nael-puppet.react-drunk .nael-head { animation: react-drunk-head 0.8s ease; }
+        .nael-puppet.react-drunk .nael-body-part { animation: react-drunk-body 0.8s ease; }
+        .nael-puppet.react-drunk .nael-leg.left { animation: react-drunk-leg 0.8s ease; }
+        @keyframes react-drunk-head { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-20deg)} 75%{transform:rotate(20deg)} }
+        @keyframes react-drunk-body { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-12px)} 75%{transform:translateX(12px)} }
+        @keyframes react-drunk-leg { 0%,100%{transform:rotate(0)} 50%{transform:rotate(25deg)} }
+
+        .nael-puppet.react-angry .nael-head { animation: react-angry-head 0.4s ease 3; }
+        .nael-puppet.react-angry .nael-arm.left { animation: react-angry-arm 0.4s ease 3; }
+        .nael-puppet.react-angry .nael-arm.right { animation: react-angry-arm 0.4s ease 3; }
+        @keyframes react-angry-head { 0%,100%{transform:translateX(0)} 50%{transform:translateX(-4px) rotate(-3deg)} }
+        @keyframes react-angry-arm { 0%,100%{transform:rotate(0)} 50%{transform:rotate(-40deg)} }
+
+        .nael-puppet.react-fall .nael-puppet, .nael-puppet.react-fall {
+            animation: react-fall 0.8s ease forwards;
+        }
+        @keyframes react-fall { 0%{transform:rotate(0)} 100%{transform:rotate(90deg) translateY(30px); opacity:0.5;} }
+
+        .nael-puppet.react-resist .nael-head { animation: react-resist-head 0.5s ease; }
+        .nael-puppet.react-resist .nael-arm.left { animation: react-resist-arm 0.5s ease; }
+        @keyframes react-resist-head { 0%,100%{transform:rotate(0)} 25%{transform:rotate(10deg)} 50%{transform:rotate(-10deg)} 75%{transform:rotate(5deg)} }
+        @keyframes react-resist-arm { 0%,100%{transform:rotate(5deg)} 50%{transform:rotate(-80deg)} }
+
+        .nael-speech {
+            position: absolute;
+            top: 0px;
+            right: -60px;
+            background: white;
+            color: #1a1a2e;
+            padding: 6px 12px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            max-width: 140px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            animation: popIn 0.3s ease;
+            z-index: 10;
+        }
+        .nael-speech::after {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            left: 20px;
+            width: 12px;
+            height: 12px;
+            background: white;
+            transform: rotate(45deg);
+        }
+
+        .nael-status {
+            text-align: center;
+            margin-top: 4px;
+            font-size: 12px;
+            color: var(--muted);
+            height: 24px;
+        }
+        .nael-event {
+            position: absolute;
+            top: -24px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--accent);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+            animation: popIn 0.3s ease;
+            z-index: 10;
+        }
+        @keyframes popIn {
+            from { transform: translateX(-50%) scale(0); opacity: 0; }
+            to { transform: translateX(-50%) scale(1); opacity: 1; }
+        }
+
+        /* Urgent event timer */
+        .urgent-bar {
+            width: 100%;
+            max-width: 500px;
+            height: 36px;
+            background: var(--surface);
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+            display: none;
+            border: 2px solid var(--red);
+        }
+        .urgent-bar.active { display: block; }
+        .urgent-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--red), var(--yellow));
+            transition: width 0.1s linear;
+        }
+        .urgent-text {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+            color: white;
+        }
+
+        /* Stats bars */
+        .stats-panel {
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 20px;
+        }
+        .stat-row { display: flex; align-items: center; gap: 10px; }
+        .stat-icon { font-size: 18px; min-width: 24px; text-align: center; }
+        .stat-label { font-size: 12px; color: var(--muted); min-width: 72px; }
+        .stat-bar-bg {
+            flex: 1; height: 12px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 6px; overflow: hidden;
+        }
+        .stat-bar { height: 100%; border-radius: 6px; transition: width 0.5s ease, background 0.3s; }
+        .stat-value { font-size: 11px; min-width: 32px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+        /* Actions */
+        .actions-panel {
+            width: 100%;
+            max-width: 500px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+        .action-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 14px 8px;
+            background: var(--surface);
+            border: 2px solid transparent;
+            border-radius: 12px;
+            color: var(--text);
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+            position: relative;
+        }
+        .action-btn:hover { border-color: var(--accent); background: var(--surface2); }
+        .action-btn:active { transform: scale(0.92); }
+        .action-btn.on-cooldown { opacity: 0.4; pointer-events: none; }
+        .action-btn .action-icon { font-size: 22px; }
+        .action-btn.failed {
+            animation: shake 0.4s ease;
+            border-color: var(--red);
+        }
+        .action-btn.mine {
+            background: var(--surface);
+            border-color: transparent;
+        }
+        @keyframes explode {
+            0% { transform: scale(1); background: var(--surface); }
+            50% { transform: scale(1.3); background: var(--red); box-shadow: 0 0 40px var(--red); }
+            100% { transform: scale(0); opacity: 0; }
+        }
+        .action-btn.exploding {
+            animation: explode 0.6s ease forwards;
+            pointer-events: none;
+        }
+
+        /* Event log */
+        .event-log {
+            position: fixed;
+            right: 16px;
+            top: 80px;
+            width: 260px;
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 12px 16px;
+            max-height: calc(100vh - 100px);
+            overflow-y: auto;
+            border: 1px solid rgba(255,255,255,0.05);
+            z-index: 50;
+        }
+        .event-log-title {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--muted);
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+        .event-log p {
+            font-size: 11px;
+            color: var(--muted);
+            padding: 3px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+        }
+        .event-log p:last-child { border: none; }
+        .event-log .danger { color: var(--red); }
+        .event-log .good { color: var(--green); }
+        .event-log .resist { color: var(--yellow); font-style: italic; }
+
+        /* Death screen */
+        #death-screen {
+            justify-content: center;
+            gap: 20px;
+            padding: 24px;
+            text-align: center;
+        }
+        .death-title { font-size: 36px; font-weight: 900; color: var(--accent); }
+        .death-cause { font-size: 16px; color: var(--muted); max-width: 300px; }
+        .death-time { font-size: 48px; font-weight: 900; color: var(--green); }
+        .death-label { font-size: 14px; color: var(--muted); margin-top: -12px; }
+
+        /* Animations */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-5px); }
+            40% { transform: translateX(5px); }
+            60% { transform: translateX(-3px); }
+            80% { transform: translateX(3px); }
+        }
+        .shake { animation: shake 0.4s ease; }
+
+        .screen-shake { animation: shake 0.3s ease; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .event-log {
+                position: static;
+                width: 100%;
+                max-width: 500px;
+                max-height: 70px;
+                margin-top: 8px;
+            }
+            #game-screen { padding: 12px; gap: 8px; }
+        }
+
+        @media (max-width: 480px) {
+            .game-title { font-size: 36px; }
+            .actions-panel { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+            .action-btn { padding: 10px 4px; font-size: 9px; }
+            .action-btn .action-icon { font-size: 18px; }
+            .nael-container { width: 120px; height: 170px; transform: scale(0.75); margin: -16px 0; }
+            .timer { font-size: 22px; }
+            .nael-intro { width: 90px; height: 90px; }
+            .stats-panel { padding: 14px; gap: 6px; }
+            .stat-label { min-width: 60px; font-size: 11px; }
+            .stat-bar-bg { height: 10px; }
+            .stat-icon { font-size: 14px; }
+            .urgent-bar { height: 30px; }
+            .urgent-text { font-size: 10px; }
+            .game-header { padding: 0; }
+            .start-input { width: 240px; padding: 14px 20px; font-size: 16px; }
+            .start-btn { padding: 14px 40px; font-size: 16px; }
+            .leaderboard-preview { width: 280px; padding: 16px; }
+            .event-log { max-height: 60px; padding: 8px 12px; }
+            .event-log p { font-size: 10px; }
+            .nael-speech { font-size: 10px; right: -30px; max-width: 110px; }
+            #start-screen { gap: 20px; padding: 20px 16px; }
+            #death-screen { gap: 16px; padding: 20px 16px; }
+            .death-title { font-size: 28px; }
+            .death-time { font-size: 36px; }
+            .death-cause { font-size: 14px; }
+            .share-btn { padding: 12px 24px; font-size: 14px; }
+        }
+
+        /* iPhone SE / small screens */
+        @media (max-width: 375px) {
+            .nael-container { transform: scale(0.65); margin: -20px 0; }
+            .actions-panel { gap: 4px; }
+            .action-btn { padding: 8px 3px; font-size: 8px; }
+            .action-btn .action-icon { font-size: 16px; }
+            .stats-panel { padding: 10px; gap: 5px; }
+            .stat-label { min-width: 50px; font-size: 10px; }
+            .stat-bar-bg { height: 8px; }
+            .game-title { font-size: 30px; }
+            .game-subtitle { font-size: 13px; }
+            .timer { font-size: 20px; }
+        }
+
+        /* Prevent iOS text size adjust */
+        @supports (-webkit-touch-callout: none) {
+            body { -webkit-text-size-adjust: 100%; }
+            input, button { font-size: 16px; } /* prevents iOS zoom on focus */
+        }
+    </style>
+</head>
+<body>
+
+<!-- Start Screen -->
+<div class="screen active" id="start-screen">
+    <img src="nael.png" class="nael-intro" alt="Nael">
+    <div>
+        <div class="game-title">NaelVivo</div>
+        <div class="game-subtitle">Mantenha o Nael vivo. Se puder.</div>
+    </div>
+    <input class="start-input" id="player-name" type="text" placeholder="Seu nome" maxlength="20" autocomplete="off">
+    <button class="start-btn" id="start-btn" onclick="startGame()">Jogar</button>
+    <div class="leaderboard-preview" id="lb-preview">
+        <h3>Ranking de hoje</h3>
+        <div id="lb-list"></div>
+    </div>
+</div>
+
+<!-- Game Screen -->
+<div class="screen" id="game-screen">
+    <div class="game-header">
+        <div>
+            <div class="timer" id="timer">00:00</div>
+            <div class="player-name" id="display-name"></div>
+        </div>
+        <div style="text-align:right;">
+            <div style="font-size:11px;color:var(--muted);">Recorde hoje</div>
+            <div style="font-size:14px;font-weight:700;color:var(--yellow);" id="today-record">--:--</div>
+        </div>
+    </div>
+
+    <div class="nael-container" id="nael">
+        <div class="nael-puppet" id="nael-puppet">
+            <div class="nael-head" id="nael-head"><img src="nael.png" alt="Nael"></div>
+            <div class="nael-arms">
+                <div class="nael-arm left"></div>
+                <div class="nael-arm right"></div>
+            </div>
+            <div class="nael-body-part"></div>
+            <div class="nael-legs">
+                <div class="nael-leg left"></div>
+                <div class="nael-leg right"></div>
+            </div>
+        </div>
+        <div class="nael-status" id="nael-status">Nael está inquieto...</div>
+    </div>
+
+    <div class="urgent-bar" id="urgent-bar">
+        <div class="urgent-fill" id="urgent-fill"></div>
+        <div class="urgent-text" id="urgent-text"></div>
+    </div>
+
+    <div class="stats-panel">
+        <div class="stat-row">
+            <div class="stat-icon">❤️</div>
+            <div class="stat-label">Saúde</div>
+            <div class="stat-bar-bg"><div class="stat-bar" id="bar-health" style="width:100%;background:var(--green)"></div></div>
+            <div class="stat-value" id="val-health">100</div>
+        </div>
+        <div class="stat-row">
+            <div class="stat-icon">🍔</div>
+            <div class="stat-label">Fome</div>
+            <div class="stat-bar-bg"><div class="stat-bar" id="bar-hunger" style="width:100%;background:var(--green)"></div></div>
+            <div class="stat-value" id="val-hunger">100</div>
+        </div>
+        <div class="stat-row">
+            <div class="stat-icon">⚡</div>
+            <div class="stat-label">Energia</div>
+            <div class="stat-bar-bg"><div class="stat-bar" id="bar-energy" style="width:100%;background:var(--green)"></div></div>
+            <div class="stat-value" id="val-energy">100</div>
+        </div>
+        <div class="stat-row">
+            <div class="stat-icon">🍺</div>
+            <div class="stat-label">Sobriedade</div>
+            <div class="stat-bar-bg"><div class="stat-bar" id="bar-sober" style="width:100%;background:var(--green)"></div></div>
+            <div class="stat-value" id="val-sober">100</div>
+        </div>
+        <div class="stat-row">
+            <div class="stat-icon">🧠</div>
+            <div class="stat-label">Juízo</div>
+            <div class="stat-bar-bg"><div class="stat-bar" id="bar-sanity" style="width:100%;background:var(--green)"></div></div>
+            <div class="stat-value" id="val-sanity">100</div>
+        </div>
+    </div>
+
+    <div class="actions-panel" id="actions-panel">
+        <button class="action-btn" onclick="doAction('feed')"><span class="action-icon">🍕</span>Alimentar</button>
+        <button class="action-btn" onclick="doAction('coffee')"><span class="action-icon">☕</span>Dar café</button>
+        <button class="action-btn" onclick="doAction('hideKeys')"><span class="action-icon">🔑</span>Esconder chave</button>
+        <button class="action-btn" onclick="doAction('hideBottle')"><span class="action-icon">🍾</span>Esconder garrafa</button>
+        <button class="action-btn" onclick="doAction('distract')"><span class="action-icon">🎮</span>Distrair</button>
+        <button class="action-btn" onclick="doAction('slap')"><span class="action-icon">👋</span>Dar tapa</button>
+        <button class="action-btn" onclick="doAction('medicine')"><span class="action-icon">💊</span>Remédio</button>
+        <button class="action-btn" onclick="doAction('smoke')"><span class="action-icon">🚬</span>Apagar cigarro</button>
+        <button class="action-btn" onclick="doAction('walk')"><span class="action-icon">🚶</span>Levar pra andar</button>
+    </div>
+
+    <div class="event-log" id="event-log"><div class="event-log-title">Eventos</div></div>
+</div>
+
+<!-- Death Screen -->
+<div class="screen" id="death-screen">
+    <img src="nael.png" class="nael-intro" style="filter:grayscale(1) brightness(0.5);border-color:#333;" alt="Nael morto">
+    <div class="death-title">Nael morreu.</div>
+    <div class="death-cause" id="death-cause"></div>
+    <div class="death-time" id="death-time">00:00</div>
+    <div class="death-label">Tempo sobrevivido</div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
+        <button class="start-btn" onclick="restart()">Tentar de novo</button>
+        <a class="share-btn" id="share-btn" target="_blank">Compartilhar</a>
+    </div>
+    <div class="leaderboard-preview" id="lb-death">
+        <h3>Ranking de hoje</h3>
+        <div id="lb-death-list"></div>
+    </div>
+</div>
+
+<script>
+// --- State ---
+let stats = { health: 100, hunger: 100, energy: 100, sober: 100, sanity: 100 };
+let alive = false;
+let startTime = 0;
+let elapsed = 0;
+let gameLoop = null;
+let eventLoop = null;
+let playerName = '';
+let cooldowns = {};
+let deathCause = '';
+let urgentTimer = null;
+let mineInterval = null;
+const COOLDOWN_MS = 4000;
+const RESIST_CHANCE = 0.18;
+
+// --- Mines (instant death buttons) ---
+const mineOptions = [
+    { icon: "🍷", label: "Dar vinho", death: "Você deu vinho pro Nael. Era veneno." },
+    { icon: "💉", label: "Injeção", death: "A injeção era letal. Nael apagou." },
+    { icon: "🔌", label: "Ligar TV", death: "O fio estava desencapado. Nael tomou choque fatal." },
+    { icon: "🪟", label: "Abrir janela", death: "Nael pulou da janela aberta." },
+    { icon: "🔥", label: "Acender lareira", death: "Explosão de gás. Casa inteira voou." },
+    { icon: "🚿", label: "Banho frio", death: "Nael escorregou no box e bateu a cabeça." },
+    { icon: "🧊", label: "Dar gelo", death: "Nael engasgou com o gelo e sufocou." },
+    { icon: "🪒", label: "Dar navalha", death: "Nael fez besteira com a navalha." },
+    { icon: "🐍", label: "Mostrar cobra", death: "Nael infartou de susto." },
+    { icon: "🎆", label: "Soltar rojão", death: "Rojão explodiu na mão do Nael." },
+    { icon: "⛽", label: "Dar isqueiro", death: "Nael acendeu perto do gás. BOOM." },
+    { icon: "🏍️", label: "Dar capacete", death: "Nael saiu de moto a 180km/h e capotou." },
+];
+
+// --- Nael's speech lines ---
+const naelSpeech = [
+    "Me deixa em paz!",
+    "Só mais uma...",
+    "Eu dirijo melhor bêbado",
+    "Cala a boca!",
+    "Tu não manda em mim",
+    "Sai fora, brother",
+    "Preciso de um cigarro",
+    "Vou sair e ninguém me segura",
+    "Que fome, mano...",
+    "Tô de boa, confia",
+    "Não tô bêbado!",
+    "Vida é curta demais",
+    "Pega a chave aí",
+    "Bora pro bar?",
+    "Ninguém me entende",
+    "Tô cansado de tudo",
+    "Preciso de adrenalina",
+];
+
+// --- Events ---
+const naelEvents = [
+    { msg: "Nael encontrou uma garrafa de cachaça!", effect: { sober: -15, sanity: -5 }, danger: true },
+    { msg: "Nael acendeu um cigarro.", effect: { health: -8, sanity: -3 }, danger: true },
+    { msg: "Nael pegou a chave do carro!", effect: { sanity: -20 }, danger: true, driving: true, chain: { msg: "Nael LIGOU O CARRO!", time: 5000, fail: { health: -40, sober: -10 }, failMsg: "Nael saiu dirigindo bêbado!" } },
+    { msg: "Nael quer dormir...", effect: { energy: -15 }, danger: true },
+    { msg: "Nael está com fome.", effect: { hunger: -12 }, danger: false },
+    { msg: "Nael começou a brigar com alguém!", effect: { health: -12, sanity: -10 }, danger: true },
+    { msg: "Nael subiu no telhado.", effect: { health: -10, sanity: -15 }, danger: true, chain: { msg: "Nael vai PULAR do telhado!", time: 4000, fail: { health: -50 }, failMsg: "Nael pulou do telhado!" } },
+    { msg: "Nael abriu outra cerveja.", effect: { sober: -12, energy: -5 }, danger: true },
+    { msg: "Nael está depressivo.", effect: { sanity: -18, energy: -8 }, danger: true },
+    { msg: "Nael apostou dinheiro online.", effect: { sanity: -10 }, danger: true },
+    { msg: "Nael quer pular da janela.", effect: { health: -20, sanity: -15 }, danger: true },
+    { msg: "Nael tomou Red Bull com vodka.", effect: { sober: -15, energy: 10, sanity: -8 }, danger: true },
+    { msg: "Nael discutiu no Twitter por 2h.", effect: { sanity: -12, energy: -10 }, danger: true },
+    { msg: "Nael queimou a comida.", effect: { hunger: -10, health: -5 }, danger: false },
+    { msg: "Nael está ouvindo música triste.", effect: { sanity: -8 }, danger: false },
+    { msg: "Nael encontrou um baseado.", effect: { sober: -10, sanity: -12, energy: -8 }, danger: true },
+    { msg: "Nael tá jogando sinuca no bar.", effect: { sober: -8, sanity: 5 }, danger: false },
+    { msg: "Nael gritou com o vizinho.", effect: { sanity: -8, health: -5 }, danger: true },
+    { msg: "Nael achou uma garrafa de tequila!", effect: { sober: -20, sanity: -10 }, danger: true, chain: { msg: "Nael está virando a garrafa INTEIRA!", time: 4000, fail: { sober: -30, health: -15 }, failMsg: "Nael virou a garrafa e apagou!" } },
+    { msg: "Nael está mexendo no fogão bêbado.", effect: { health: -5, sanity: -5 }, danger: true, chain: { msg: "FOGO! Nael vai se queimar!", time: 3500, fail: { health: -35 }, failMsg: "Nael se queimou feio!" } },
+];
+
+const decayRates = { health: 0.3, hunger: 0.8, energy: 0.6, sober: 0.5, sanity: 0.7 };
+
+// --- Actions ---
+const actions = {
+    feed: { effects: { hunger: 25, energy: 5 }, msg: "Você deu comida pro Nael.", resistMsg: "Nael CUSPIU a comida na sua cara!" },
+    coffee: { effects: { energy: 20, sober: 8 }, msg: "Café forte! Nael acordou.", resistMsg: "Nael jogou o café no chão!" },
+    hideKeys: { effects: { sanity: 10 }, msg: "Chave escondida com sucesso.", resistMsg: "Nael achou a chave antes de você esconder!" },
+    hideBottle: { effects: { sober: 12, sanity: 5 }, msg: "Garrafa escondida.", resistMsg: "Nael tinha OUTRA garrafa escondida!" },
+    distract: { effects: { sanity: 15, energy: -5 }, msg: "Nael se distraiu com videogame.", resistMsg: "Nael quebrou o controle na parede!" },
+    slap: { effects: { energy: 10, sanity: 8, health: -3 }, msg: "PLAFT! Nael levou um tapa.", resistMsg: "Nael desviou e te deu um soco!" },
+    medicine: { effects: { health: 20, sober: 5 }, msg: "Remédio dado.", resistMsg: "Nael cuspiu o remédio e pisou em cima!" },
+    smoke: { effects: { health: 5, sanity: 5 }, msg: "Cigarro apagado.", resistMsg: "Nael acendeu DOIS cigarros de raiva!" },
+    walk: { effects: { energy: -8, health: 10, sanity: 12, sober: 5 }, msg: "Levou Nael pra caminhar.", resistMsg: "Nael trancou a porta e engoliu a chave!" },
+};
+
+// --- Leaderboard ---
+function getTodayKey() {
+    const d = new Date();
+    return `naelvivo_${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}
+function getLeaderboard() {
+    return JSON.parse(localStorage.getItem(getTodayKey()) || '[]');
+}
+function saveScore(name, seconds, cause) {
+    let lb = getLeaderboard();
+    lb.push({ name, seconds, cause, ts: Date.now() });
+    lb.sort((a, b) => b.seconds - a.seconds);
+    lb = lb.slice(0, 50);
+    localStorage.setItem(getTodayKey(), JSON.stringify(lb));
+    return lb;
+}
+function renderLeaderboard(containerId) {
+    const lb = getLeaderboard();
+    const el = document.getElementById(containerId);
+    if (!lb.length) {
+        el.innerHTML = '<p style="color:var(--muted);font-size:12px;">Ninguém jogou hoje ainda.</p>';
+        return;
+    }
+    el.innerHTML = lb.slice(0, 10).map((entry, i) => `
+        <div class="lb-row">
+            <span class="lb-rank">${i + 1}.</span>
+            <span class="lb-name">${entry.name}</span>
+            <span class="lb-time">${formatTime(entry.seconds)}</span>
+            ${entry.cause ? `<span class="lb-cause">${entry.cause.split('.')[0].substring(0,30)}</span>` : ''}
+        </div>
+    `).join('');
+}
+function formatTime(s) {
+    const m = Math.floor(s / 60);
+    const sec = Math.floor(s % 60);
+    return `${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+}
+
+// --- Game ---
+function startGame() {
+    playerName = document.getElementById('player-name').value.trim();
+    if (!playerName) { document.getElementById('player-name').focus(); return; }
+
+    stats = { health: 100, hunger: 100, energy: 100, sober: 100, sanity: 100 };
+    alive = true;
+    startTime = Date.now();
+    elapsed = 0;
+    cooldowns = {};
+    deathCause = '';
+
+    document.getElementById('display-name').textContent = playerName;
+    document.getElementById('event-log').innerHTML = '';
+    document.getElementById('nael-status').textContent = 'Nael está inquieto...';
+    document.getElementById('nael-head').className = 'nael-head';
+    document.getElementById('nael-puppet').className = 'nael-puppet';
+    document.body.style.filter = '';
+    hideUrgent();
+
+    const lb = getLeaderboard();
+    document.getElementById('today-record').textContent = lb.length ? formatTime(lb[0].seconds) : '--:--';
+
+    showScreen('game-screen');
+    gameLoop = setInterval(gameTick, 1000);
+    eventLoop = setInterval(triggerEvent, getEventInterval());
+
+    // Mines — start spawning after 15s, reshuffles every 8-12s
+    clearInterval(mineInterval);
+    setTimeout(() => {
+        spawnMines();
+        mineInterval = setInterval(spawnMines, 8000 + Math.random() * 4000);
+    }, 15000);
+
+    // First speech
+    setTimeout(() => showSpeech(), 2000);
+}
+
+function getEventInterval() {
+    const mins = elapsed / 60;
+    if (mins < 1) return 6000;
+    if (mins < 3) return 4500;
+    if (mins < 5) return 3500;
+    return 2500;
+}
+
+function gameTick() {
+    if (!alive) return;
+    elapsed = (Date.now() - startTime) / 1000;
+    document.getElementById('timer').textContent = formatTime(elapsed);
+
+    const speedMult = 1 + (elapsed / 120);
+    Object.keys(decayRates).forEach(stat => {
+        stats[stat] -= decayRates[stat] * speedMult;
+    });
+
+    // Combo letais
+    if (stats.sober < 30 && stats.sanity < 25 && Math.random() < 0.08) {
+        die("Bêbado sem juízo — pegou o carro e bateu."); return;
+    }
+    if (stats.health < 20 && stats.energy < 20 && Math.random() < 0.06) {
+        die("Corpo não aguentou — Nael colapsou."); return;
+    }
+
+    Object.keys(stats).forEach(stat => { stats[stat] = Math.max(0, Math.min(100, stats[stat])); });
+
+    if (stats.health <= 0) { die("Saúde zerou."); return; }
+    if (stats.hunger <= 0) { die("Morreu de fome."); return; }
+    if (stats.energy <= 0) { die("Desmaiou e não acordou."); return; }
+    if (stats.sober <= 0 && stats.sanity <= 10) { die("Coma alcoólico."); return; }
+    if (stats.sanity <= 0) { die("Perdeu o juízo completamente."); return; }
+
+    updateBars();
+    updateNaelVisual();
+
+    // Darken screen as energy drops
+    const energyDark = Math.max(0, 1 - (stats.energy / 100) * 0.6);
+    document.body.style.filter = stats.energy < 40 ? `brightness(${0.5 + stats.energy / 80})` : '';
+
+    // Screen shake when health low
+    if (stats.health < 20 && Math.random() < 0.15) {
+        document.getElementById('game-screen').classList.add('screen-shake');
+        setTimeout(() => document.getElementById('game-screen').classList.remove('screen-shake'), 400);
+        if (navigator.vibrate) navigator.vibrate(100);
+    }
+
+    clearInterval(eventLoop);
+    eventLoop = setInterval(triggerEvent, getEventInterval());
+}
+
+function triggerEvent() {
+    if (!alive) return;
+
+    const event = naelEvents[Math.floor(Math.random() * naelEvents.length)];
+    Object.keys(event.effect).forEach(stat => {
+        stats[stat] = Math.max(0, Math.min(100, stats[stat] + event.effect[stat]));
+    });
+
+    showEventBubble(event.msg.split('!')[0].split('.')[0]);
+    logEvent(event.msg, event.danger ? 'danger' : '');
+    updateBars();
+
+    // Puppet reaction
+    if (event.effect.sober && event.effect.sober < -10) naelReact('drunk');
+    else if (event.danger) naelReact('angry');
+
+    if (navigator.vibrate && event.danger) navigator.vibrate(50);
+
+    // Chain event — urgent timer
+    if (event.chain && alive) {
+        showUrgent(event.chain);
+    }
+
+    // Random speech
+    if (Math.random() < 0.3) setTimeout(() => showSpeech(), 1500);
+}
+
+// --- Urgent (chained) events ---
+function showUrgent(chain) {
+    const bar = document.getElementById('urgent-bar');
+    const fill = document.getElementById('urgent-fill');
+    const text = document.getElementById('urgent-text');
+
+    bar.classList.add('active');
+    text.textContent = chain.msg + " INTERVIR!";
+    fill.style.width = '100%';
+
+    let remaining = chain.time;
+    const interval = 50;
+
+    clearInterval(urgentTimer);
+    urgentTimer = setInterval(() => {
+        remaining -= interval;
+        fill.style.width = (remaining / chain.time * 100) + '%';
+
+        if (remaining <= 0 || !alive) {
+            clearInterval(urgentTimer);
+            bar.classList.remove('active');
+            if (alive) {
+                Object.keys(chain.fail).forEach(stat => {
+                    stats[stat] = Math.max(0, stats[stat] + chain.fail[stat]);
+                });
+                logEvent(chain.failMsg, 'danger');
+                updateBars();
+                if (navigator.vibrate) navigator.vibrate(200);
+            }
+        }
+    }, interval);
+}
+function hideUrgent() {
+    clearInterval(urgentTimer);
+    document.getElementById('urgent-bar').classList.remove('active');
+}
+
+// --- Mines ---
+function spawnMines() {
+    if (!alive) return;
+    // Remove existing mines
+    document.querySelectorAll('.action-btn.mine').forEach(el => el.remove());
+
+    const panel = document.getElementById('actions-panel');
+    const buttons = panel.querySelectorAll('.action-btn:not(.mine)');
+
+    // Spawn 1-2 mines at random positions
+    const count = elapsed > 180 ? 2 : 1;
+    for (let i = 0; i < count; i++) {
+        const mine = mineOptions[Math.floor(Math.random() * mineOptions.length)];
+        const btn = document.createElement('button');
+        btn.className = 'action-btn mine';
+        btn.innerHTML = `<span class="action-icon">${mine.icon}</span>${mine.label}`;
+        btn.onclick = () => triggerMine(btn, mine);
+
+        // Insert at random position among existing buttons
+        const pos = Math.floor(Math.random() * (buttons.length + 1));
+        if (pos >= buttons.length) {
+            panel.appendChild(btn);
+        } else {
+            panel.insertBefore(btn, buttons[pos]);
+        }
+    }
+}
+
+function triggerMine(btn, mine) {
+    if (!alive) return;
+    btn.classList.add('exploding');
+    if (navigator.vibrate) navigator.vibrate([100, 30, 100, 30, 200]);
+    logEvent("💣 " + mine.death, 'danger');
+    setTimeout(() => die(mine.death), 400);
+}
+
+// --- Actions ---
+function doAction(actionId) {
+    if (!alive) return;
+    if (cooldowns[actionId] && Date.now() < cooldowns[actionId]) return;
+
+    const action = actions[actionId];
+
+    // Nael resists!
+    const resistChance = RESIST_CHANCE + (elapsed / 600);
+    if (Math.random() < Math.min(resistChance, 0.4)) {
+        logEvent(action.resistMsg, 'resist');
+        naelReact('resist');
+        cooldowns[actionId] = Date.now() + COOLDOWN_MS;
+        const btn = document.querySelector(`[onclick="doAction('${actionId}')"]`);
+        if (btn) {
+            btn.classList.add('failed');
+            setTimeout(() => btn.classList.remove('failed'), 500);
+            btn.classList.add('on-cooldown');
+            setTimeout(() => btn.classList.remove('on-cooldown'), COOLDOWN_MS);
+        }
+        if (navigator.vibrate) navigator.vibrate(80);
+        return;
+    }
+
+    Object.keys(action.effects).forEach(stat => {
+        stats[stat] = Math.max(0, Math.min(100, stats[stat] + action.effects[stat]));
+    });
+
+    // Dismiss urgent if active
+    if (urgentTimer) hideUrgent();
+
+    // React based on action type
+    if (actionId === 'slap') naelReact('hit');
+    else if (actionId === 'feed' || actionId === 'distract') naelReact('happy');
+    else naelReact('happy');
+
+    cooldowns[actionId] = Date.now() + COOLDOWN_MS;
+    logEvent(action.msg, 'good');
+    updateBars();
+    updateNaelVisual();
+
+    const btn = document.querySelector(`[onclick="doAction('${actionId}')"]`);
+    if (btn) {
+        btn.classList.add('on-cooldown');
+        setTimeout(() => btn.classList.remove('on-cooldown'), COOLDOWN_MS);
+    }
+}
+
+// --- Death ---
+function die(cause) {
+    alive = false;
+    deathCause = cause;
+    clearInterval(gameLoop);
+    clearInterval(eventLoop);
+    clearInterval(mineInterval);
+    hideUrgent();
+    document.querySelectorAll('.action-btn.mine').forEach(el => el.remove());
+
+    const totalSeconds = Math.floor(elapsed);
+    saveScore(playerName, totalSeconds, cause);
+
+    document.getElementById('death-cause').textContent = cause;
+    document.getElementById('death-time').textContent = formatTime(totalSeconds);
+    document.getElementById('nael-head').classList.add('dead');
+    naelReact('fall');
+
+    // Share link
+    const shareText = encodeURIComponent(`Mantive o Nael vivo por ${formatTime(totalSeconds)} no NaelVivo! 💀 Causa: "${cause}" — Consegue mais? Joga aí:`);
+    document.getElementById('share-btn').href = `https://wa.me/?text=${shareText}`;
+
+    renderLeaderboard('lb-death-list');
+    document.body.style.filter = '';
+
+    if (navigator.vibrate) navigator.vibrate([100, 50, 200]);
+    setTimeout(() => showScreen('death-screen'), 600);
+}
+
+function restart() {
+    showScreen('start-screen');
+    renderLeaderboard('lb-list');
+}
+
+// --- UI ---
+function updateBars() {
+    Object.keys(stats).forEach(stat => {
+        const val = Math.round(stats[stat]);
+        const bar = document.getElementById(`bar-${stat}`);
+        const valEl = document.getElementById(`val-${stat}`);
+        if (bar) {
+            bar.style.width = val + '%';
+            bar.style.background = val > 60 ? 'var(--green)' : val > 30 ? 'var(--yellow)' : 'var(--red)';
+        }
+        if (valEl) valEl.textContent = val;
+    });
+}
+
+function updateNaelVisual() {
+    const avg = Object.values(stats).reduce((a, b) => a + b, 0) / 5;
+    const head = document.getElementById('nael-head');
+    const status = document.getElementById('nael-status');
+
+    head.className = 'nael-head';
+    if (avg > 60) { status.textContent = 'Nael está inquieto, mas vivo.'; }
+    else if (avg > 40) { status.textContent = 'Nael está ficando difícil...'; head.classList.add('warning'); }
+    else if (avg > 25) { status.textContent = 'CUIDADO! Nael vai morrer!'; head.classList.add('danger'); }
+    else { status.textContent = 'Nael está no LIMITE!'; head.classList.add('danger'); }
+}
+
+function naelReact(type) {
+    const puppet = document.getElementById('nael-puppet');
+    puppet.className = 'nael-puppet';
+    void puppet.offsetWidth; // force reflow
+    puppet.classList.add(`react-${type}`);
+    setTimeout(() => { puppet.className = 'nael-puppet'; }, 1200);
+}
+
+function showSpeech() {
+    if (!alive) return;
+    const container = document.getElementById('nael');
+    const existing = container.querySelector('.nael-speech');
+    if (existing) existing.remove();
+
+    const bubble = document.createElement('div');
+    bubble.className = 'nael-speech';
+    bubble.textContent = naelSpeech[Math.floor(Math.random() * naelSpeech.length)];
+    container.appendChild(bubble);
+    setTimeout(() => { if (bubble.parentNode) bubble.remove(); }, 3000);
+}
+
+function showEventBubble(text) {
+    const container = document.getElementById('nael');
+    const existing = container.querySelector('.nael-event');
+    if (existing) existing.remove();
+    const bubble = document.createElement('div');
+    bubble.className = 'nael-event';
+    bubble.textContent = text;
+    container.appendChild(bubble);
+    setTimeout(() => { if (bubble.parentNode) bubble.remove(); }, 2500);
+}
+
+function logEvent(msg, cls) {
+    const log = document.getElementById('event-log');
+    const p = document.createElement('p');
+    p.textContent = `[${formatTime(elapsed)}] ${msg}`;
+    if (cls) p.className = cls;
+    log.prepend(p);
+    if (log.children.length > 20) log.removeChild(log.lastChild);
+}
+
+function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+}
+
+// --- Init ---
+document.getElementById('player-name').addEventListener('keydown', e => { if (e.key === 'Enter') startGame(); });
+renderLeaderboard('lb-list');
+
+// iOS: prevent pull-to-refresh and bounce
+document.addEventListener('touchmove', function(e) {
+    if (e.target.closest('.event-log, .leaderboard-preview')) return;
+    if (document.getElementById('game-screen').classList.contains('active')) {
+        e.preventDefault();
+    }
+}, { passive: false });
+
+// iOS: prevent double-tap zoom on buttons
+document.addEventListener('dblclick', e => e.preventDefault());
+</script>
+</body>
+</html>
